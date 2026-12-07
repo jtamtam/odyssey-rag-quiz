@@ -15,7 +15,7 @@ This was my solution to the BIIE AI Initiative technical assessment (June 2025).
 | Approach | Context fed to the model | Top-k chunks | Accuracy |
 |---|---|---|---|
 | Baseline: question + options, no text ([`evaluation.py`](evaluation.py)) | none | – | 20.00% (6/30) |
-| RAG + answer scoring by loss, **untruncated** | ~2,000–2,400 tokens | 10 | **86.67%** (26/30) |
+| RAG + answer scoring by loss, **untruncated** | 1,151–2,382 tokens | 10 | **86.67%** (26/30) |
 | RAG + answer scoring by loss, **precision-truncated to 512 tokens** | ≤ 512 tokens | 4 | **76.67%** (23/30) |
 
 Questions still missed: Q5, Q10, Q11, Q21 by the untruncated model; those plus Q12, Q25, Q30 by the truncated one.
@@ -30,7 +30,9 @@ Questions still missed: Q5, Q10, Q11, Q21 by the untruncated model; those plus Q
 
 ## The catch: the 512-token limit
 
-The best configuration (86.67%) feeds flan-t5-small **2,000+ tokens**, about 4× the context length it was trained on. T5's relative position buckets let it run on longer inputs without crashing, but nothing guarantees attention behaves well that far beyond its training length. A score this high for unclear reasons may not generalise.
+The best configuration (86.67%) feeds flan-t5-small **1,151–2,382 tokens** per question (about 1,760 on average), 2–4.7× the context length it was trained on. T5's relative position buckets let it run on longer inputs without crashing, but nothing guarantees attention behaves well that far beyond its training length. A score this high for unclear reasons may not generalise.
+
+The notebook also suggests a hypothesis for why it still works. flan-t5-small puts every token distance beyond 128 into a single relative-position bucket, so longer inputs may be less out of distribution *positionally* than they look.
 
 So the notebook also presents a **robust variant**. It uses *precision truncation*: it measures exactly how many tokens the prompt template and question use, then fills the remaining budget with retrieved chunks, most relevant first, until 512 tokens are reached. This scores **76.67%**, and it plateaus from k = 4 on, as expected once the budget is full.
 
